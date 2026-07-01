@@ -1,11 +1,15 @@
 import { PaneCDetail } from "@/components/dashboard/pane-c-detail";
+import { getCategoryFilterValue } from "@/lib/constants/project";
+import type { ProjectCategory } from "@/lib/generated/prisma/enums";
+import { getClients } from "@/lib/queries/clients";
 import { getProjectDetail } from "@/lib/queries/pane-c";
 
 type PaneCProps = {
   projectId?: string;
+  category?: ProjectCategory;
 };
 
-export async function PaneC({ projectId }: PaneCProps) {
+export async function PaneC({ projectId, category }: PaneCProps) {
   if (!projectId) {
     return (
       <div className="flex h-full items-center justify-center p-4">
@@ -14,7 +18,10 @@ export async function PaneC({ projectId }: PaneCProps) {
     );
   }
 
-  const project = await getProjectDetail(projectId);
+  const [project, clients] = await Promise.all([
+    getProjectDetail(projectId),
+    getClients(),
+  ]);
 
   if (!project) {
     return (
@@ -26,5 +33,11 @@ export async function PaneC({ projectId }: PaneCProps) {
     );
   }
 
-  return <PaneCDetail project={project} />;
+  return (
+    <PaneCDetail
+      project={project}
+      clients={clients}
+      categoryFilter={getCategoryFilterValue(category)}
+    />
+  );
 }

@@ -24,7 +24,7 @@ export default async function Home({ searchParams }: HomeProps) {
       paneB={
         <PaneB category={category} selectedProjectId={projectId} />
       }
-      paneC={<PaneC projectId={projectId} />}
+      paneC={<PaneC projectId={projectId} category={category} />}
       paneD={
         <PaneD category={category} selectedProjectId={projectId} />
       }
