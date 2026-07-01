@@ -61,6 +61,82 @@ export const STEP_LABELS = {
   COMPLETED: "納品",
 } as const;
 
+export const PHASE_FORM_OPTIONS = [
+  {
+    value: ProjectPhase.CONSULTATION_ESTIMATE,
+    label: PHASE_LABELS[ProjectPhase.CONSULTATION_ESTIMATE],
+  },
+  {
+    value: ProjectPhase.IN_PRODUCTION,
+    label: PHASE_LABELS[ProjectPhase.IN_PRODUCTION],
+  },
+  {
+    value: ProjectPhase.WAITING_CONFIRMATION,
+    label: PHASE_LABELS[ProjectPhase.WAITING_CONFIRMATION],
+  },
+  {
+    value: ProjectPhase.COMPLETED,
+    label: PHASE_LABELS[ProjectPhase.COMPLETED],
+  },
+] as const;
+
+export const CATEGORY_FORM_OPTIONS = CATEGORY_FILTERS.filter(
+  (item) => item.value !== "ALL",
+);
+
+export const TASK_TEMPLATES: Record<ProjectCategory, string[]> = {
+  [ProjectCategory.WEB]: [
+    "ヒアリング",
+    "ワイヤーフレーム",
+    "デザインカンプ",
+    "コーディング",
+    "クライアント確認",
+    "公開",
+  ],
+  [ProjectCategory.PRINT_GRAPHIC]: [
+    "ヒアリング",
+    "デザイン案",
+    "クライアント確認",
+    "修正",
+    "入稿",
+  ],
+  [ProjectCategory.SNS_VIDEO]: [
+    "企画",
+    "素材収集",
+    "制作",
+    "クライアント確認",
+    "納品",
+    "投稿",
+  ],
+  [ProjectCategory.AD_MANAGEMENT]: [
+    "ヒアリング",
+    "アカウント設定",
+    "広告入稿",
+    "運用開始",
+    "レポート提出",
+  ],
+};
+
+export function getStepForPhase(phase: ProjectPhase) {
+  switch (phase) {
+    case ProjectPhase.CONSULTATION_ESTIMATE:
+      return "CONSULTATION";
+    case ProjectPhase.IN_PRODUCTION:
+      return "PRODUCTION";
+    case ProjectPhase.WAITING_CONFIRMATION:
+      return "CONFIRMATION";
+    case ProjectPhase.COMPLETED:
+      return "COMPLETED";
+  }
+}
+
+export function createTaskDraftsFromTemplate(category: ProjectCategory) {
+  return TASK_TEMPLATES[category].map((title) => ({
+    id: crypto.randomUUID(),
+    title,
+  }));
+}
+
 export function parseCategoryFilter(
   value?: string,
 ): ProjectCategory | undefined {

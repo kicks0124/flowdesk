@@ -56,3 +56,19 @@ export function getRemainingDaysColorClass(remainingDays: number) {
   }
   return "text-green-500";
 }
+
+export function getDefaultDueDate() {
+  const { start: todayStart } = getTodayRange();
+  const date = new Date(todayStart);
+  date.setUTCDate(date.getUTCDate() + 30);
+  return date;
+}
+
+export function parseDateInput(value?: string) {
+  if (!value) {
+    return getDefaultDueDate();
+  }
+
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day));
+}

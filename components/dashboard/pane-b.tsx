@@ -1,6 +1,4 @@
-import { Suspense } from "react";
-
-import { CategoryFilter } from "@/components/dashboard/category-filter";
+import { PaneBHeader } from "@/components/dashboard/pane-b-header";
 import { ProjectCard } from "@/components/dashboard/project-card";
 import {
   getCategoryFilterValue,
@@ -8,6 +6,7 @@ import {
   type CategoryFilterValue,
 } from "@/lib/constants/project";
 import type { ProjectCategory } from "@/lib/generated/prisma/enums";
+import { getClients } from "@/lib/queries/clients";
 import { getProjectsForPaneB } from "@/lib/queries/pane-b";
 
 type PaneBProps = {
@@ -38,7 +37,10 @@ function PhaseColumn({
 }
 
 export async function PaneB({ category, selectedProjectId }: PaneBProps) {
-  const projects = await getProjectsForPaneB(category);
+  const [projects, clients] = await Promise.all([
+    getProjectsForPaneB(category),
+    getClients(),
+  ]);
   const categoryFilter = getCategoryFilterValue(category);
 
   const columns = PHASE_COLUMNS.map((column) => ({
@@ -48,17 +50,11 @@ export async function PaneB({ category, selectedProjectId }: PaneBProps) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="border-b-[0.5px] border-border pt-3">
-        <div className="flex items-baseline justify-between px-3 pb-2">
-          <h1 className="text-xs font-semibold">案件フェーズ</h1>
-          <span className="text-[10px] text-muted-foreground">
-            {projects.length}件
-          </span>
-        </div>
-        <Suspense fallback={<div className="h-8 px-3 pb-3" />}>
-          <CategoryFilter current={categoryFilter as CategoryFilterValue} />
-        </Suspense>
-      </header>
+      <PaneBHeader
+        projectCount={projects.length}
+        categoryFilter={categoryFilter as CategoryFilterValue}
+        clients={clients}
+      />
 
       <div className="flex flex-1 gap-3 overflow-x-auto p-3">
         {columns.map((column) => (
