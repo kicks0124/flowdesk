@@ -63,7 +63,7 @@ export async function PaneD({ category, selectedProjectId }: PaneDProps) {
             案件がありません
           </p>
         ) : (
-          <ul className="space-y-1.5">
+          <ul className="space-y-1.5 px-0.5">
             {timelineProjects.map((project) => (
               <li key={project.id}>
                 <TimelineItem

@@ -7,8 +7,25 @@ import { PrismaClient } from "../lib/generated/prisma/client";
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
 
-function date(year: number, month: number, day: number) {
-  return new Date(Date.UTC(year, month - 1, day));
+const TIMEZONE = "Asia/Tokyo";
+
+function getTodayParts() {
+  const formatted = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
+  const [year, month, day] = formatted.split("-").map(Number);
+  return { year, month, day };
+}
+
+function dateFromToday(dayOffset: number) {
+  const { year, month, day } = getTodayParts();
+  const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCDate(date.getUTCDate() + dayOffset);
+  return date;
 }
 
 async function main() {
@@ -16,6 +33,12 @@ async function main() {
   await prisma.project.deleteMany();
   await prisma.recurringContract.deleteMany();
   await prisma.client.deleteMany();
+
+  const today = dateFromToday(0);
+  const in2Weeks = dateFromToday(14);
+  const in3Weeks = dateFromToday(21);
+  const in5Weeks = dateFromToday(35);
+  const completedDue = dateFromToday(-20);
 
   const clinic = await prisma.client.create({
     data: { name: "〇〇クリニック" },
@@ -38,12 +61,12 @@ async function main() {
       phase: "WAITING_CONFIRMATION",
       step: "CONFIRMATION",
       amount: 150_000,
-      dueDate: date(2025, 5, 22),
+      dueDate: in3Weeks,
       memo: "院長との打ち合わせでCTA文言とメインビジュアル差し替えを相談中。",
     },
   });
 
-  await prisma.project.create({
+  const taxProject = await prisma.project.create({
     data: {
       clientId: taxOffice.id,
       title: "税理士事務所サイト",
@@ -51,7 +74,7 @@ async function main() {
       phase: "IN_PRODUCTION",
       step: "PRODUCTION",
       amount: 280_000,
-      dueDate: date(2025, 5, 17),
+      dueDate: in2Weeks,
     },
   });
 
@@ -63,7 +86,7 @@ async function main() {
       phase: "IN_PRODUCTION",
       step: "PRODUCTION",
       amount: 80_000,
-      dueDate: date(2025, 5, 25),
+      dueDate: in5Weeks,
     },
   });
 
@@ -75,7 +98,8 @@ async function main() {
       phase: "COMPLETED",
       step: "COMPLETED",
       amount: 430_000,
-      dueDate: date(2025, 4, 30),
+      dueDate: completedDue,
+      archived: true,
     },
   });
 
@@ -85,43 +109,50 @@ async function main() {
         projectId: clinicLp.id,
         title: "ワイヤーフレーム",
         isDone: true,
-        dueDate: date(2025, 5, 8),
+        dueDate: dateFromToday(-28),
         sortOrder: 1,
       },
       {
         projectId: clinicLp.id,
         title: "デザインカンプ",
         isDone: true,
-        dueDate: date(2025, 5, 12),
+        dueDate: dateFromToday(-21),
         sortOrder: 2,
       },
       {
         projectId: clinicLp.id,
         title: "コーディング",
         isDone: true,
-        dueDate: date(2025, 5, 15),
+        dueDate: dateFromToday(-10),
         sortOrder: 3,
       },
       {
         projectId: clinicLp.id,
         title: "クライアント確認待ち",
         isDone: false,
-        dueDate: date(2025, 5, 19),
+        dueDate: today,
         sortOrder: 4,
       },
       {
         projectId: clinicLp.id,
         title: "修正対応",
         isDone: false,
-        dueDate: date(2025, 5, 21),
+        dueDate: dateFromToday(2),
         sortOrder: 5,
       },
       {
         projectId: clinicLp.id,
         title: "本番公開・請求",
         isDone: false,
-        dueDate: date(2025, 5, 22),
+        dueDate: in3Weeks,
         sortOrder: 6,
+      },
+      {
+        projectId: taxProject.id,
+        title: "トップページ実装",
+        isDone: false,
+        dueDate: today,
+        sortOrder: 1,
       },
     ],
   });
@@ -133,28 +164,28 @@ async function main() {
         name: "サイト保守・更新",
         monthlyAmount: 15_000,
         category: "WEB",
-        startDate: date(2024, 4, 1),
+        startDate: dateFromToday(-450),
       },
       {
         clientId: taxOffice.id,
         name: "サーバー管理",
         monthlyAmount: 10_000,
         category: "WEB",
-        startDate: date(2024, 6, 1),
+        startDate: dateFromToday(-380),
       },
       {
         clientId: mode.id,
         name: "SNS運用サポート",
         monthlyAmount: 20_000,
         category: "SNS_VIDEO",
-        startDate: date(2024, 10, 1),
+        startDate: dateFromToday(-270),
       },
       {
         clientId: taxOffice.id,
         name: "サイト保守",
         monthlyAmount: 10_000,
         category: "WEB",
-        startDate: date(2025, 1, 1),
+        startDate: dateFromToday(-180),
       },
     ],
   });

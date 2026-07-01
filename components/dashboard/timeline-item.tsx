@@ -27,9 +27,12 @@ export function TimelineItem({
   return (
     <Link
       href={buildProjectHref(id, categoryFilter)}
+      aria-current={selected ? "true" : undefined}
       className={cn(
-        "block rounded-md border border-border px-2 py-1.5 transition-colors hover:bg-muted/40",
-        selected && "border-violet-500 ring-2 ring-violet-500/60",
+        "block rounded-md px-2 py-1.5 transition-colors hover:bg-muted/40",
+        selected
+          ? "border-2 border-violet-500 bg-violet-500/10"
+          : "border border-border",
       )}
     >
       <div className="flex items-baseline justify-between gap-2">
