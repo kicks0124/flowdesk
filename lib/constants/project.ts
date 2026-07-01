@@ -130,6 +130,49 @@ export function getStepForPhase(phase: ProjectPhase) {
   }
 }
 
+export const PHASE_STEPPER = [
+  {
+    label: "相談",
+    phase: ProjectPhase.CONSULTATION_ESTIMATE,
+    step: "CONSULTATION" as const,
+  },
+  {
+    label: "見積",
+    phase: ProjectPhase.CONSULTATION_ESTIMATE,
+    step: "ESTIMATE" as const,
+  },
+  {
+    label: "制作",
+    phase: ProjectPhase.IN_PRODUCTION,
+    step: "PRODUCTION" as const,
+  },
+  {
+    label: "確認待ち",
+    phase: ProjectPhase.WAITING_CONFIRMATION,
+    step: "CONFIRMATION" as const,
+  },
+  {
+    label: "納品",
+    phase: ProjectPhase.COMPLETED,
+    step: "COMPLETED" as const,
+  },
+] as const;
+
+export function getPhaseStepperIndex(project: {
+  phase: ProjectPhase;
+  step: string;
+}) {
+  const index = PHASE_STEPPER.findIndex(
+    (item) => item.phase === project.phase && item.step === project.step,
+  );
+
+  if (index >= 0) {
+    return index;
+  }
+
+  return PHASE_STEPPER.findIndex((item) => item.phase === project.phase);
+}
+
 export function createTaskDraftsFromTemplate(category: ProjectCategory) {
   return TASK_TEMPLATES[category].map((title) => ({
     id: crypto.randomUUID(),
