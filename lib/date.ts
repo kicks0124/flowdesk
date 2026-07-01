@@ -1,0 +1,58 @@
+const TIMEZONE = "Asia/Tokyo";
+
+function getDatePartsInTz(date: Date, timeZone = TIMEZONE) {
+  const formatted = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+
+  const [year, month, day] = formatted.split("-").map(Number);
+  return { year, month, day };
+}
+
+export function getTodayRange(timeZone = TIMEZONE) {
+  const { year, month, day } = getDatePartsInTz(new Date(), timeZone);
+  const start = new Date(Date.UTC(year, month - 1, day));
+  const end = new Date(Date.UTC(year, month - 1, day + 1));
+  return { start, end };
+}
+
+export function getMonthRange(timeZone = TIMEZONE) {
+  const { year, month } = getDatePartsInTz(new Date(), timeZone);
+  const start = new Date(Date.UTC(year, month - 1, 1));
+  const end = new Date(Date.UTC(year, month, 1));
+  return { start, end };
+}
+
+export function formatShortDate(date: Date) {
+  return `${date.getUTCMonth() + 1}/${date.getUTCDate()}`;
+}
+
+export function isOverdue(dueDate: Date) {
+  const { start: todayStart } = getTodayRange();
+  return dueDate < todayStart;
+}
+
+const DAY_MS = 1000 * 60 * 60 * 24;
+
+export function getRemainingDays(dueDate: Date) {
+  const { start: todayStart } = getTodayRange();
+  const due = Date.UTC(
+    dueDate.getUTCFullYear(),
+    dueDate.getUTCMonth(),
+    dueDate.getUTCDate(),
+  );
+  return Math.floor((due - todayStart.getTime()) / DAY_MS);
+}
+
+export function getRemainingDaysColorClass(remainingDays: number) {
+  if (remainingDays <= 0) {
+    return "text-destructive";
+  }
+  if (remainingDays <= 9) {
+    return "text-orange-400";
+  }
+  return "text-green-500";
+}

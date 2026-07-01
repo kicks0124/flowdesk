@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ProjectCategory {
+  WEB
+  PRINT_GRAPHIC
+  SNS_VIDEO
+  AD_MANAGEMENT
+}
+
+enum ProjectPhase {
+  CONSULTATION_ESTIMATE
+  IN_PRODUCTION
+  WAITING_CONFIRMATION
+  COMPLETED
+}
+
+enum ProjectStep {
+  CONSULTATION
+  ESTIMATE
+  PRODUCTION
+  CONFIRMATION
+  COMPLETED
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  name      String
+  contact   String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  projects           Project[]
+  recurringContracts RecurringContract[]
+
+  @@map("clients")
+}
+
+model Project {
+  id        String          @id @default(cuid())
+  clientId  String          @map("client_id")
+  title     String
+  category  ProjectCategory
+  phase     ProjectPhase
+  step      ProjectStep
+  amount    Int
+  dueDate   DateTime        @map("due_date") @db.Date
+  memo      String?         @db.Text
+  archived  Boolean         @default(false)
+  createdAt DateTime        @default(now()) @map("created_at")
+  updatedAt DateTime        @updatedAt @map("updated_at")
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  tasks  Task[]
+
+  @@index([clientId])
+  @@index([phase])
+  @@index([archived])
+  @@index([dueDate])
+  @@map("projects")
+}
+
+model Task {
+  id        String    @id @default(cuid())
+  projectId String    @map("project_id")
+  title     String
+  isDone    Boolean   @default(false) @map("is_done")
+  dueDate   DateTime? @map("due_date") @db.Date
+  sortOrder Int       @map("sort_order")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([dueDate, isDone])
+  @@map("tasks")
+}
+
+model RecurringContract {
+  id            String          @id @default(cuid())
+  clientId      String          @map("client_id")
+  name          String
+  monthlyAmount Int             @map("monthly_amount")
+  category      ProjectCategory
+  startDate     DateTime        @map("start_date") @db.Date
+  isActive      Boolean         @default(true) @map("is_active")
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Restrict)
+
+  @@index([clientId])
+  @@index([isActive])
+  @@map("recurring_contracts")
+}
