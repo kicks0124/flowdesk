@@ -28,6 +28,10 @@ function dateFromToday(dayOffset: number) {
   return date;
 }
 
+function fixedDate(year: number, month: number, day: number) {
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
 async function main() {
   await prisma.task.deleteMany();
   await prisma.project.deleteMany();
@@ -39,6 +43,7 @@ async function main() {
   const in3Weeks = dateFromToday(21);
   const in5Weeks = dateFromToday(35);
   const completedDue = dateFromToday(-20);
+  const logoDeliveredAt = fixedDate(2026, 6, 15);
 
   const clinic = await prisma.client.create({
     data: { name: "〇〇クリニック" },
@@ -100,6 +105,20 @@ async function main() {
       amount: 430_000,
       dueDate: completedDue,
       archived: true,
+    },
+  });
+
+  await prisma.project.create({
+    data: {
+      clientId: clinic.id,
+      title: "ロゴデザイン",
+      category: "PRINT_GRAPHIC",
+      phase: "COMPLETED",
+      step: "COMPLETED",
+      amount: 80_000,
+      dueDate: logoDeliveredAt,
+      archived: true,
+      updatedAt: logoDeliveredAt,
     },
   });
 

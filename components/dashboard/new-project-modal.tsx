@@ -25,7 +25,7 @@ export function NewProjectModal({
         size="xs"
         variant="outline"
         onClick={() => setOpen(true)}
-        className="text-[10px]"
+        className="text-[12px]"
       >
         + 新規案件
       </Button>

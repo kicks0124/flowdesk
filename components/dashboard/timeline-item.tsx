@@ -1,54 +1,81 @@
-import Link from "next/link";
+"use client";
 
 import {
   formatShortDate,
-  getRemainingDaysColorClass,
+  getTimelineUrgencyColorClass,
 } from "@/lib/date";
-import { buildProjectHref } from "@/lib/navigation";
+import { TIMELINE_SELECTED_BORDER_CLASS, getTimelineStatusLabel } from "@/lib/timeline";
+import { useSelectedProject } from "@/contexts/selected-project-context";
+import type { ProjectPhase } from "@/lib/generated/prisma/enums";
 import { cn } from "@/lib/utils";
 
 type TimelineItemProps = {
   id: string;
   title: string;
-  dueDate: Date;
+  dueDate: Date | string;
   remainingDays: number;
-  selected: boolean;
-  categoryFilter: string;
+  phase: ProjectPhase;
+  archived: boolean;
 };
+
+function toDate(value: Date | string) {
+  return typeof value === "string" ? new Date(value) : value;
+}
 
 export function TimelineItem({
   id,
   title,
   dueDate,
   remainingDays,
-  selected,
-  categoryFilter,
+  phase,
+  archived,
 }: TimelineItemProps) {
+  const { selectedProjectId, setSelectedProjectId } = useSelectedProject();
+  const selected = id === selectedProjectId;
+  const urgencyColorClass = getTimelineUrgencyColorClass(remainingDays);
+  const statusLabel = getTimelineStatusLabel({
+    phase,
+    archived,
+    remainingDays,
+  });
+  const isOverdue = remainingDays <= 0;
+
   return (
-    <Link
-      href={buildProjectHref(id, categoryFilter)}
+    <button
+      type="button"
+      onClick={() => setSelectedProjectId(id)}
       aria-current={selected ? "true" : undefined}
       className={cn(
-        "block rounded-md px-2 py-1.5 transition-colors hover:bg-muted/40",
-        selected
-          ? "border-2 border-violet-500 bg-violet-500/10"
-          : "border border-border",
+        "flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/30",
+        selected && TIMELINE_SELECTED_BORDER_CLASS,
       )}
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <span
+      <div
+        className={cn(
+          "flex w-7 shrink-0 flex-col items-center leading-none",
+          urgencyColorClass,
+        )}
+      >
+        <span className="text-[14px] font-semibold tabular-nums">
+          {remainingDays}
+        </span>
+        <span className="mt-0.5 text-[10px] font-medium">days</span>
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[12px] font-medium leading-tight text-foreground">
+          {title}
+        </p>
+        <p
           className={cn(
-            "shrink-0 text-[10px] font-medium tabular-nums",
-            getRemainingDaysColorClass(remainingDays),
+            "mt-0.5 truncate text-[12px] tabular-nums",
+            urgencyColorClass,
           )}
         >
-          {remainingDays}日
-        </span>
-        <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
-          {formatShortDate(dueDate)}
-        </span>
+          {isOverdue && <span aria-hidden>△ </span>}
+          {formatShortDate(toDate(dueDate))} {statusLabel}
+        </p>
       </div>
-      <p className="mt-1 truncate text-[10px] leading-tight">{title}</p>
-    </Link>
+    </button>
   );
 }

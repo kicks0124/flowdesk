@@ -1,15 +1,8 @@
 import { PaneDRevenueSection } from "@/components/dashboard/pane-d-revenue-section";
 import { TimelineItem } from "@/components/dashboard/timeline-item";
-import { getCategoryFilterValue } from "@/lib/constants/project";
-import type { ProjectCategory } from "@/lib/generated/prisma/enums";
 import { getClients } from "@/lib/queries/clients";
 import { getPaneDData } from "@/lib/queries/pane-d";
 import { cn } from "@/lib/utils";
-
-type PaneDProps = {
-  category?: ProjectCategory;
-  selectedProjectId?: string;
-};
 
 function SummaryRow({
   label,
@@ -22,10 +15,10 @@ function SummaryRow({
 }) {
   return (
     <div className="flex items-center justify-between gap-2 py-1">
-      <span className="text-[10px] text-muted-foreground">{label}</span>
+      <span className="text-[12px] text-muted-foreground">{label}</span>
       <span
         className={cn(
-          "text-[11px] tabular-nums",
+          "text-[13px] tabular-nums",
           highlight && "font-semibold text-destructive",
         )}
       >
@@ -35,8 +28,7 @@ function SummaryRow({
   );
 }
 
-export async function PaneD({ category, selectedProjectId }: PaneDProps) {
-  const categoryFilter = getCategoryFilterValue(category);
+export async function PaneD() {
   const [paneData, clients] = await Promise.all([
     getPaneDData(),
     getClients(),
@@ -54,16 +46,16 @@ export async function PaneD({ category, selectedProjectId }: PaneDProps) {
   return (
     <aside className="flex h-full flex-col text-foreground">
       <header className="border-b-[0.5px] border-border px-3 py-3">
-        <h1 className="text-xs font-semibold">納期タイムライン</h1>
+        <h1 className="text-sm font-semibold">納期タイムライン</h1>
       </header>
 
-      <section className="max-h-[42%] overflow-y-auto border-b-[0.5px] border-border p-2">
+      <section className="max-h-[42%] overflow-y-auto border-b-[0.5px] border-border">
         {timelineProjects.length === 0 ? (
-          <p className="px-1 py-2 text-[10px] text-muted-foreground">
+          <p className="px-3 py-2 text-[12px] text-muted-foreground">
             案件がありません
           </p>
         ) : (
-          <ul className="space-y-1.5 px-0.5">
+          <ul className="divide-y divide-border border-y border-border">
             {timelineProjects.map((project) => (
               <li key={project.id}>
                 <TimelineItem
@@ -71,8 +63,8 @@ export async function PaneD({ category, selectedProjectId }: PaneDProps) {
                   title={project.title}
                   dueDate={project.dueDate}
                   remainingDays={project.remainingDays}
-                  selected={project.id === selectedProjectId}
-                  categoryFilter={categoryFilter}
+                  phase={project.phase}
+                  archived={project.archived}
                 />
               </li>
             ))}
@@ -90,7 +82,7 @@ export async function PaneD({ category, selectedProjectId }: PaneDProps) {
       />
 
       <section className="flex-1 p-3">
-        <h2 className="text-[11px] font-medium">今月サマリー</h2>
+        <h2 className="text-[13px] font-medium">今月サマリー</h2>
         <div className="mt-2">
           <SummaryRow
             label="進行中案件数"

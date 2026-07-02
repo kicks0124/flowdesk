@@ -87,7 +87,7 @@ export function InlineEditableText({
       },
       className: cn(
         "w-full rounded-md border border-violet-500/50 bg-background px-2 py-1 outline-none ring-1 ring-violet-500/30",
-        displayAs === "heading" ? "text-sm font-semibold" : "text-[11px]",
+        displayAs === "heading" ? "text-[18px] font-semibold" : "text-[13px]",
         inputClassName,
       ),
     };
@@ -95,9 +95,9 @@ export function InlineEditableText({
     if (multiline) {
       return (
         <div>
-          <textarea {...sharedProps} rows={4} />
+          <textarea {...sharedProps} />
           {error && (
-            <p className="mt-1 text-[10px] text-destructive">{error}</p>
+            <p className="mt-1 text-[12px] text-destructive">{error}</p>
           )}
         </div>
       );
@@ -106,7 +106,7 @@ export function InlineEditableText({
     return (
       <div>
         <input {...sharedProps} />
-        {error && <p className="mt-1 text-[10px] text-destructive">{error}</p>}
+        {error && <p className="mt-1 text-[12px] text-destructive">{error}</p>}
       </div>
     );
   }
@@ -117,7 +117,7 @@ export function InlineEditableText({
       onClick={() => setEditing(true)}
       className={cn(
         "w-full rounded px-1 py-0.5 text-left transition-colors hover:bg-muted/40",
-        displayAs === "heading" ? "text-sm font-semibold" : "text-[11px]",
+        displayAs === "heading" ? "text-[18px] font-semibold" : "text-[13px]",
         !value && "text-muted-foreground",
         className,
       )}

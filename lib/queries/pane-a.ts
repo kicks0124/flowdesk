@@ -1,4 +1,4 @@
-import { getMonthRange, getTodayRange } from "@/lib/date";
+import { getLastMonthRange, getMonthRange, getTodayRange } from "@/lib/date";
 import { prisma } from "@/lib/prisma";
 
 export async function getActionRequiredProjects() {
@@ -47,17 +47,37 @@ export async function getConfirmedRevenueThisMonth() {
   return result._sum.amount ?? 0;
 }
 
+export async function getConfirmedRevenueLastMonth() {
+  const { start, end } = getLastMonthRange();
+
+  const result = await prisma.project.aggregate({
+    where: {
+      phase: "COMPLETED",
+      updatedAt: { gte: start, lt: end },
+    },
+    _sum: { amount: true },
+  });
+
+  return result._sum.amount ?? 0;
+}
+
 export async function getPaneAData() {
-  const [actionRequired, todaysTasks, confirmedRevenueThisMonth] =
-    await Promise.all([
-      getActionRequiredProjects(),
-      getTodaysTasks(),
-      getConfirmedRevenueThisMonth(),
-    ]);
+  const [
+    actionRequired,
+    todaysTasks,
+    confirmedRevenueThisMonth,
+    confirmedRevenueLastMonth,
+  ] = await Promise.all([
+    getActionRequiredProjects(),
+    getTodaysTasks(),
+    getConfirmedRevenueThisMonth(),
+    getConfirmedRevenueLastMonth(),
+  ]);
 
   return {
     actionRequired,
     todaysTasks,
     confirmedRevenueThisMonth,
+    confirmedRevenueLastMonth,
   };
 }

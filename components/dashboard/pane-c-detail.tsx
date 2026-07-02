@@ -8,7 +8,9 @@ import {
   deleteProject,
   updateProjectInline,
 } from "@/app/actions/project-mutations";
+import { generateTasksFromMemo } from "@/app/actions/ai-tasks";
 import { updateProjectStepper, toggleTaskDone } from "@/app/actions/project-detail";
+import { AiTaskSuggestions } from "@/components/dashboard/ai-task-suggestions";
 import { InlineEditableText } from "@/components/dashboard/inline-editable-text";
 import { ProjectFormModal } from "@/components/dashboard/project-form-modal";
 import { Button } from "@/components/ui/button";
@@ -18,13 +20,18 @@ import {
   PHASE_LABELS,
   PHASE_STEPPER,
 } from "@/lib/constants/project";
-import { formatDateForInput, formatShortDate } from "@/lib/date";
+import {
+  badgeBaseClassName,
+  CATEGORY_BADGE_CLASSES,
+  PHASE_BADGE_CLASSES,
+} from "@/lib/constants/project-colors";
+import { formatDateForInput, formatShortDate, getRemainingDays, getTimelineUrgencyColorClass } from "@/lib/date";
 import {
   ProjectCategory,
   ProjectPhase,
 } from "@/lib/generated/prisma/enums";
 import { formatYen } from "@/lib/format";
-import { buildDashboardHref } from "@/lib/navigation";
+import { useSelectedProject } from "@/contexts/selected-project-context";
 import type { ClientOption, ProjectFormInitialValues } from "@/lib/project-form";
 import { cn } from "@/lib/utils";
 
@@ -54,26 +61,39 @@ type PaneCDetailProps = {
   project: ProjectDetail;
   clients: ClientOption[];
   categoryFilter: string;
+  onProjectUpdated?: () => void;
+  onDeleted?: () => void;
 };
 
 export function PaneCDetail({
   project: initialProject,
   clients,
   categoryFilter,
+  onProjectUpdated,
+  onDeleted,
 }: PaneCDetailProps) {
   const router = useRouter();
+  const { setSelectedProjectId } = useSelectedProject();
   const [isPending, startTransition] = useTransition();
   const [project, setProject] = useState(initialProject);
   const [togglingTaskId, setTogglingTaskId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [aiSuggestedTasks, setAiSuggestedTasks] = useState<string[] | null>(
+    null,
+  );
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [isAiPending, startAiTransition] = useTransition();
 
   useEffect(() => {
     setProject(initialProject);
+    setAiSuggestedTasks(null);
+    setAiError(null);
   }, [initialProject]);
 
   const currentStepperIndex = getPhaseStepperIndex(project);
+  const remainingDays = getRemainingDays(project.dueDate);
 
   const editInitialValues = useMemo<ProjectFormInitialValues>(
     () => ({
@@ -160,6 +180,37 @@ export function PaneCDetail({
     return { success: true };
   };
 
+  const handleGenerateAiTasks = () => {
+    setAiError(null);
+
+    startAiTransition(async () => {
+      const result = await generateTasksFromMemo(project.memo ?? "");
+
+      if (!result.success) {
+        setAiError(result.error);
+        setAiSuggestedTasks(null);
+        return;
+      }
+
+      setAiSuggestedTasks(result.tasks);
+    });
+  };
+
+  const handleAddAiTasks = (
+    tasks: Array<{
+      id: string;
+      title: string;
+      isDone: boolean;
+      dueDate: null;
+    }>,
+  ) => {
+    setProject((current) => ({
+      ...current,
+      tasks: [...current.tasks, ...tasks],
+    }));
+    router.refresh();
+  };
+
   const handleDelete = () => {
     setError(null);
 
@@ -172,7 +223,8 @@ export function PaneCDetail({
       }
 
       setDeleteOpen(false);
-      router.push(buildDashboardHref(categoryFilter));
+      setSelectedProjectId(null);
+      onDeleted?.();
       router.refresh();
     });
   };
@@ -183,7 +235,7 @@ export function PaneCDetail({
         <header className="border-b-[0.5px] border-border px-4 py-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 {project.client.name}
               </p>
               <div className="mt-0.5">
@@ -201,7 +253,7 @@ export function PaneCDetail({
                 size="xs"
                 variant="outline"
                 onClick={() => setEditOpen(true)}
-                className="text-[10px]"
+                className="text-[12px]"
               >
                 編集
               </Button>
@@ -210,20 +262,31 @@ export function PaneCDetail({
                 size="xs"
                 variant="destructive"
                 onClick={() => setDeleteOpen(true)}
-                className="text-[10px]"
+                className="text-[12px]"
               >
                 削除
               </Button>
             </div>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="rounded bg-muted px-2 py-0.5 text-[10px]">
+            <span
+              className={cn(
+                badgeBaseClassName,
+                "rounded-full px-2.5",
+                PHASE_BADGE_CLASSES[project.phase],
+              )}
+            >
               {PHASE_LABELS[project.phase]}
             </span>
-            <span className="rounded bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+            <span
+              className={cn(
+                badgeBaseClassName,
+                CATEGORY_BADGE_CLASSES[project.category],
+              )}
+            >
               {CATEGORY_LABELS[project.category]}
             </span>
-            <span className="text-[11px] font-medium tabular-nums">
+            <span className="text-[13px] font-medium tabular-nums">
               {formatYen(project.amount)}
             </span>
           </div>
@@ -245,7 +308,7 @@ export function PaneCDetail({
                     disabled={isPending}
                     onClick={() => handleStepperClick(index)}
                     className={cn(
-                      "truncate rounded px-0.5 text-[9px] transition-colors",
+                      "truncate rounded px-0.5 text-[11px] transition-colors",
                       isActive
                         ? "font-medium text-violet-400"
                         : isPast
@@ -257,7 +320,7 @@ export function PaneCDetail({
                     {item.label}
                   </button>
                   {index < PHASE_STEPPER.length - 1 && (
-                    <span className="text-[9px] text-muted-foreground/40">
+                    <span className="text-[11px] text-muted-foreground/40">
                       ›
                     </span>
                   )}
@@ -267,30 +330,39 @@ export function PaneCDetail({
           </ol>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 border-b-[0.5px] border-border px-4 py-3">
+        <div className="space-y-3 border-b-[0.5px] border-border px-4 py-3">
           <div>
-            <p className="text-[10px] text-muted-foreground">納期</p>
-            <p className="mt-0.5 text-[11px] font-medium tabular-nums">
+            <p className="text-[12px] text-muted-foreground">納期</p>
+            <p className="mt-0.5 text-base font-medium tabular-nums text-foreground">
               {formatShortDate(project.dueDate)}
+            </p>
+            <p
+              className={cn(
+                "mt-0.5 text-[11px] tabular-nums",
+                getTimelineUrgencyColorClass(remainingDays),
+              )}
+            >
+              残り{remainingDays}日
             </p>
           </div>
           <div>
-            <p className="text-[10px] text-muted-foreground">金額（税抜）</p>
-            <p className="mt-0.5 text-[11px] font-medium tabular-nums">
+            <p className="text-[12px] text-muted-foreground">金額</p>
+            <p className="mt-0.5 text-base font-medium tabular-nums text-foreground">
               {formatYen(project.amount)}
             </p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">税別</p>
           </div>
         </div>
 
         <section className="flex-1 overflow-y-auto px-4 py-3">
-          <h2 className="text-[11px] font-medium text-muted-foreground">
+          <h2 className="text-[13px] font-medium text-muted-foreground">
             タスク
           </h2>
           {error && (
-            <p className="mt-2 text-[10px] text-destructive">{error}</p>
+            <p className="mt-2 text-[12px] text-destructive">{error}</p>
           )}
           {project.tasks.length === 0 ? (
-            <p className="mt-2 text-[11px] text-muted-foreground">
+            <p className="mt-2 text-[13px] text-muted-foreground">
               タスクはありません
             </p>
           ) : (
@@ -298,7 +370,7 @@ export function PaneCDetail({
               {project.tasks.map((task) => (
                 <li
                   key={task.id}
-                  className="flex items-start gap-2 text-[11px]"
+                  className="flex items-start gap-2 text-[13px]"
                 >
                   <button
                     type="button"
@@ -329,7 +401,7 @@ export function PaneCDetail({
                       {task.title}
                     </p>
                     {task.dueDate && (
-                      <p className="mt-0.5 text-[10px] text-muted-foreground tabular-nums">
+                      <p className="mt-0.5 text-[12px] text-muted-foreground tabular-nums">
                         {formatShortDate(task.dueDate)}
                       </p>
                     )}
@@ -340,18 +412,40 @@ export function PaneCDetail({
           )}
 
           <div className="mt-4">
-            <h2 className="text-[11px] font-medium text-muted-foreground">
+            <h2 className="text-[13px] font-medium text-muted-foreground">
               メモ
             </h2>
-            <div className="mt-2">
+            <div className="relative mt-2">
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={isAiPending}
+                onClick={handleGenerateAiTasks}
+                className="absolute top-2 right-2 z-10 text-[12px]"
+              >
+                {isAiPending ? "生成中..." : "AIでタスクを生成"}
+              </Button>
               <InlineEditableText
                 value={project.memo ?? ""}
                 multiline
                 placeholder="メモを追加..."
                 onSave={(value) => handleInlineSave("memo", value)}
-                className="whitespace-pre-wrap leading-relaxed text-muted-foreground"
+                className="min-h-20 rounded-md border border-border px-3 pt-9 pb-2 whitespace-pre-wrap leading-relaxed hover:bg-muted/20"
+                inputClassName="min-h-20 resize-none rounded-md border-border px-3 pt-9 pb-2"
               />
             </div>
+            {aiError && (
+              <p className="mt-2 text-[12px] text-destructive">{aiError}</p>
+            )}
+            {aiSuggestedTasks && aiSuggestedTasks.length > 0 && (
+              <AiTaskSuggestions
+                projectId={project.id}
+                tasks={aiSuggestedTasks}
+                onAdded={handleAddAiTasks}
+                onDismiss={() => setAiSuggestedTasks(null)}
+              />
+            )}
           </div>
         </section>
       </div>
@@ -364,7 +458,10 @@ export function PaneCDetail({
         categoryFilter={categoryFilter}
         projectId={project.id}
         initialValues={editInitialValues}
-        onSuccess={() => router.refresh()}
+        onSuccess={() => {
+          onProjectUpdated?.();
+          router.refresh();
+        }}
       />
 
       {deleteOpen && (
@@ -384,11 +481,11 @@ export function PaneCDetail({
             <h2 id="delete-project-title" className="text-sm font-semibold">
               案件を削除しますか？
             </h2>
-            <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
               「{project.title}」を削除します。この操作は取り消せません。
             </p>
             {error && (
-              <p className="mt-2 text-[11px] text-destructive">{error}</p>
+              <p className="mt-2 text-[13px] text-destructive">{error}</p>
             )}
             <div className="mt-4 flex justify-end gap-2">
               <Button

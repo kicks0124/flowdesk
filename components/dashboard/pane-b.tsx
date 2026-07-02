@@ -1,3 +1,4 @@
+import { PaneBDeliveredList } from "@/components/dashboard/pane-b-delivered-list";
 import { PaneBHeader } from "@/components/dashboard/pane-b-header";
 import { ProjectCard } from "@/components/dashboard/project-card";
 import {
@@ -5,48 +6,64 @@ import {
   PHASE_COLUMNS,
   type CategoryFilterValue,
 } from "@/lib/constants/project";
-import type { ProjectCategory } from "@/lib/generated/prisma/enums";
+import { PHASE_COLUMN_DOT_CLASSES } from "@/lib/constants/project-colors";
+import { groupDeliveredProjectsByMonth } from "@/lib/delivered-projects";
 import { getClients } from "@/lib/queries/clients";
 import { getProjectsForPaneB } from "@/lib/queries/pane-b";
+import { cn } from "@/lib/utils";
 
 type PaneBProps = {
-  category?: ProjectCategory;
-  selectedProjectId?: string;
+  filter?: CategoryFilterValue;
 };
 
-function PhaseColumn({
+function PhaseSection({
   label,
+  dotClassName,
   count,
   children,
+  withDivider,
 }: {
   label: string;
+  dotClassName: string;
   count: number;
   children: React.ReactNode;
+  withDivider?: boolean;
 }) {
   return (
-    <section className="flex min-w-[140px] flex-1 flex-col">
-      <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
-        <h2 className="text-[11px] font-medium">{label}</h2>
-        <span className="text-[10px] tabular-nums text-muted-foreground">
+    <section
+      className={withDivider ? "border-t-[0.5px] border-border pt-4" : undefined}
+    >
+      <div className="mb-2 flex items-center gap-2 px-1">
+        <span
+          aria-hidden
+          className={cn("size-2 shrink-0 rounded-full", dotClassName)}
+        />
+        <h2 className="text-[13px] font-medium">{label}</h2>
+        <span className="rounded-full bg-muted px-1.5 py-0.5 text-[12px] tabular-nums text-muted-foreground">
           {count}
         </span>
       </div>
-      <div className="flex flex-1 flex-col gap-2">{children}</div>
+      <div className="flex flex-col gap-2">{children}</div>
     </section>
   );
 }
 
-export async function PaneB({ category, selectedProjectId }: PaneBProps) {
+export async function PaneB({ filter = "ALL" }: PaneBProps) {
   const [projects, clients] = await Promise.all([
-    getProjectsForPaneB(category),
+    getProjectsForPaneB(filter),
     getClients(),
   ]);
-  const categoryFilter = getCategoryFilterValue(category);
+  const categoryFilter = getCategoryFilterValue(filter);
+  const isDeliveredFilter = filter === "DELIVERED";
 
   const columns = PHASE_COLUMNS.map((column) => ({
     ...column,
     projects: projects.filter(column.match),
   }));
+
+  const deliveredGroups = isDeliveredFilter
+    ? groupDeliveredProjectsByMonth(projects)
+    : null;
 
   return (
     <div className="flex h-full flex-col">
@@ -56,27 +73,33 @@ export async function PaneB({ category, selectedProjectId }: PaneBProps) {
         clients={clients}
       />
 
-      <div className="flex flex-1 gap-3 overflow-x-auto p-3">
-        {columns.map((column) => (
-          <PhaseColumn
-            key={column.key}
-            label={column.label}
-            count={column.projects.length}
-          >
-            {column.projects.length === 0 ? (
-              <p className="px-1 text-[10px] text-muted-foreground">なし</p>
-            ) : (
-              column.projects.map((project) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  selected={project.id === selectedProjectId}
-                  categoryFilter={categoryFilter}
-                />
-              ))
-            )}
-          </PhaseColumn>
-        ))}
+      <div className="flex-1 overflow-y-auto p-3">
+        {isDeliveredFilter && deliveredGroups ? (
+          <PaneBDeliveredList
+            recentGroups={deliveredGroups.recentGroups}
+            olderGroups={deliveredGroups.olderGroups}
+          />
+        ) : (
+          <div className="space-y-4">
+            {columns.map((column, index) => (
+              <PhaseSection
+                key={column.key}
+                label={column.label}
+                dotClassName={PHASE_COLUMN_DOT_CLASSES[column.key]}
+                count={column.projects.length}
+                withDivider={index > 0}
+              >
+                {column.projects.length === 0 ? (
+                  <p className="px-1 text-[12px] text-muted-foreground">なし</p>
+                ) : (
+                  column.projects.map((project) => (
+                    <ProjectCard key={project.id} project={project} />
+                  ))
+                )}
+              </PhaseSection>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

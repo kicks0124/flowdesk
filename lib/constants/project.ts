@@ -5,6 +5,7 @@ import {
 
 export const CATEGORY_FILTERS = [
   { value: "ALL", label: "すべて" },
+  { value: "DELIVERED", label: "納品済み" },
   { value: ProjectCategory.WEB, label: "Web" },
   { value: ProjectCategory.PRINT_GRAPHIC, label: "印刷・グラフィック" },
   { value: ProjectCategory.SNS_VIDEO, label: "SNS・動画" },
@@ -180,24 +181,36 @@ export function createTaskDraftsFromTemplate(category: ProjectCategory) {
   }));
 }
 
-export function parseCategoryFilter(
-  value?: string,
-): ProjectCategory | undefined {
+export function parsePaneBFilter(value?: string): CategoryFilterValue {
   if (!value || value === "ALL") {
-    return undefined;
+    return "ALL";
   }
 
-  if (
-    Object.values(ProjectCategory).includes(value as ProjectCategory)
-  ) {
+  if (value === "DELIVERED") {
+    return "DELIVERED";
+  }
+
+  if (Object.values(ProjectCategory).includes(value as ProjectCategory)) {
     return value as ProjectCategory;
   }
 
-  return undefined;
+  return "ALL";
+}
+
+export function parseCategoryFilter(
+  value?: string,
+): ProjectCategory | undefined {
+  const filter = parsePaneBFilter(value);
+
+  if (filter === "ALL" || filter === "DELIVERED") {
+    return undefined;
+  }
+
+  return filter;
 }
 
 export function getCategoryFilterValue(
-  category?: ProjectCategory,
+  filter?: CategoryFilterValue,
 ): CategoryFilterValue {
-  return category ?? "ALL";
+  return filter ?? "ALL";
 }

@@ -18,7 +18,7 @@ import {
   ProjectCategory,
   ProjectPhase,
 } from "@/lib/generated/prisma/enums";
-import { buildProjectHref } from "@/lib/navigation";
+import { useSelectedProject } from "@/contexts/selected-project-context";
 import type {
   ClientOption,
   ProjectFormInitialValues,
@@ -27,9 +27,9 @@ import type {
 import { cn } from "@/lib/utils";
 
 export const fieldClassName =
-  "w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-[11px] outline-none focus-visible:border-violet-500 focus-visible:ring-1 focus-visible:ring-violet-500/40";
+  "w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-[13px] outline-none focus-visible:border-violet-500 focus-visible:ring-1 focus-visible:ring-violet-500/40";
 
-export const labelClassName = "mb-1 block text-[10px] text-muted-foreground";
+export const labelClassName = "mb-1 block text-[12px] text-muted-foreground";
 
 type TaskDraft = ProjectFormTaskInput & {
   key: string;
@@ -110,7 +110,7 @@ function TaskDraftList({
             { key: crypto.randomUUID(), title: "" },
           ])
         }
-        className="flex items-center gap-1 text-[10px] text-violet-400 hover:underline"
+        className="flex items-center gap-1 text-[12px] text-violet-400 hover:underline"
       >
         <Plus className="size-3" />
         タスクを追加
@@ -169,6 +169,7 @@ export function ProjectFormModal({
   onSuccess,
 }: ProjectFormModalProps) {
   const router = useRouter();
+  const { setSelectedProjectId } = useSelectedProject();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState(() => getDefaultFormState(clients));
@@ -241,7 +242,7 @@ export function ProjectFormModal({
       router.refresh();
 
       if (mode === "create") {
-        router.push(buildProjectHref(result.projectId, categoryFilter));
+        setSelectedProjectId(result.projectId);
       }
     });
   };
@@ -269,7 +270,7 @@ export function ProjectFormModal({
             <h2 id="project-form-title" className="text-sm font-semibold">
               {mode === "edit" ? "案件を編集" : "新規案件登録"}
             </h2>
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-[13px] text-muted-foreground">
               {mode === "edit"
                 ? "案件情報を更新します"
                 : "必須項目を入力して案件を登録します"}
@@ -319,7 +320,7 @@ export function ProjectFormModal({
                   }
                   disabled={clients.length === 0}
                   className={cn(
-                    "rounded-full px-2.5 py-1 text-[10px]",
+                    "rounded-full px-2.5 py-1 text-[11px]",
                     form.clientMode === "existing"
                       ? "bg-foreground text-background"
                       : "bg-muted text-muted-foreground",
@@ -333,7 +334,7 @@ export function ProjectFormModal({
                     setForm((current) => ({ ...current, clientMode: "new" }))
                   }
                   className={cn(
-                    "rounded-full px-2.5 py-1 text-[10px]",
+                    "rounded-full px-2.5 py-1 text-[11px]",
                     form.clientMode === "new"
                       ? "bg-foreground text-background"
                       : "bg-muted text-muted-foreground",
@@ -466,7 +467,7 @@ export function ProjectFormModal({
 
             <div>
               <span className={labelClassName}>タスク</span>
-              <p className="mb-2 text-[10px] text-muted-foreground">
+              <p className="mb-2 text-[12px] text-muted-foreground">
                 {mode === "create"
                   ? "カテゴリに応じて自動入力されます。ドラッグで並び替えできます。"
                   : "ドラッグで並び替えできます。"}
@@ -498,7 +499,7 @@ export function ProjectFormModal({
               />
             </div>
 
-            {error && <p className="text-[11px] text-destructive">{error}</p>}
+            {error && <p className="text-[13px] text-destructive">{error}</p>}
           </div>
 
           <div className="flex justify-end gap-2 border-t border-border px-4 py-3">

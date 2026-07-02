@@ -1,13 +1,13 @@
 import { AlertTriangle } from "lucide-react";
 
 import { formatShortDate } from "@/lib/date";
-import { formatYen } from "@/lib/format";
+import { formatYen, getRevenueChangeVsLastMonthPercent } from "@/lib/format";
 import { getPaneAData } from "@/lib/queries/pane-a";
 import { cn } from "@/lib/utils";
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="px-3 pt-4 pb-2 text-[11px] font-medium tracking-wide text-muted-foreground">
+    <h2 className="px-3 pt-4 pb-2 text-[12px] font-medium tracking-wide text-muted-foreground">
       {children}
     </h2>
   );
@@ -15,18 +15,27 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 
 function EmptyState({ children }: { children: React.ReactNode }) {
   return (
-    <p className="px-3 py-2 text-[11px] text-muted-foreground">{children}</p>
+    <p className="px-3 py-2 text-[12px] text-muted-foreground">{children}</p>
   );
 }
 
 export async function PaneA() {
-  const { actionRequired, todaysTasks, confirmedRevenueThisMonth } =
-    await getPaneAData();
+  const {
+    actionRequired,
+    todaysTasks,
+    confirmedRevenueThisMonth,
+    confirmedRevenueLastMonth,
+  } = await getPaneAData();
+
+  const revenueChangeVsLastMonth = getRevenueChangeVsLastMonthPercent(
+    confirmedRevenueThisMonth,
+    confirmedRevenueLastMonth,
+  );
 
   return (
     <aside className="flex h-full flex-col text-foreground">
       <header className="border-b-[0.5px] border-border px-3 py-3">
-        <h1 className="text-xs font-semibold">今日の状況</h1>
+        <h1 className="text-sm font-semibold">今日の状況</h1>
       </header>
 
       <SectionTitle>要対応</SectionTitle>
@@ -37,18 +46,18 @@ export async function PaneA() {
           {actionRequired.map((project) => (
             <li
               key={project.id}
-              className="rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-2"
+              className="rounded-md border border-red-200 bg-red-100 px-2.5 py-2"
             >
               <div className="flex items-start gap-1.5">
-                <AlertTriangle className="mt-0.5 size-3 shrink-0 text-destructive" />
+                <AlertTriangle className="mt-0.5 size-3 shrink-0 text-red-700" />
                 <div className="min-w-0">
-                  <p className="truncate text-[11px] font-medium leading-tight">
+                  <p className="truncate text-[13px] font-medium leading-tight text-red-900">
                     {project.title}
                   </p>
-                  <p className="mt-1 text-[10px] text-muted-foreground">
+                  <p className="mt-1 text-[12px] text-red-800">
                     納期 {formatShortDate(project.dueDate)}
                   </p>
-                  <p className="mt-0.5 text-[10px] font-medium text-destructive">
+                  <p className="mt-0.5 text-[12px] font-medium text-red-700">
                     要対応
                   </p>
                 </div>
@@ -75,8 +84,8 @@ export async function PaneA() {
                 aria-hidden
               />
               <div className="min-w-0">
-                <p className="text-[11px] leading-tight">{task.title}</p>
-                <p className="truncate text-[10px] text-muted-foreground">
+                <p className="text-[13px] leading-tight">{task.title}</p>
+                <p className="truncate text-[12px] text-muted-foreground">
                   {task.project.client.name}
                 </p>
               </div>
@@ -85,12 +94,28 @@ export async function PaneA() {
         </ul>
       )}
 
-      <div className="mt-auto border-t-[0.5px] border-border p-3">
-        <p className="text-[10px] text-muted-foreground">今月の売上</p>
-        <p className="mt-1 text-lg font-semibold tabular-nums">
+      <SectionTitle>今月の売上</SectionTitle>
+      <div className="px-3 pb-3">
+        <p className="text-xl font-semibold tabular-nums">
           {formatYen(confirmedRevenueThisMonth)}
         </p>
-        <p className="mt-0.5 text-[10px] text-muted-foreground">確定売上</p>
+        <p className="mt-0.5 text-[12px] text-muted-foreground">確定売上</p>
+        {revenueChangeVsLastMonth !== null && (
+          <p
+            className={cn(
+              "mt-1 text-[12px] font-medium",
+              revenueChangeVsLastMonth > 0 && "text-[#1D9E75]",
+              revenueChangeVsLastMonth < 0 && "text-[#E24B4A]",
+              revenueChangeVsLastMonth === 0 && "text-muted-foreground",
+            )}
+          >
+            {revenueChangeVsLastMonth > 0 &&
+              `+${revenueChangeVsLastMonth}% 先月比`}
+            {revenueChangeVsLastMonth < 0 &&
+              `${revenueChangeVsLastMonth}% 先月比`}
+            {revenueChangeVsLastMonth === 0 && "±0% 先月比"}
+          </p>
+        )}
       </div>
     </aside>
   );

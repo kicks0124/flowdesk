@@ -34,12 +34,12 @@ function RevenueRow({
 }) {
   return (
     <div className="flex items-center justify-between gap-2 py-1">
-      <span className="text-[10px] text-muted-foreground">{label}</span>
+      <span className="text-[12px] text-muted-foreground">{label}</span>
       <div className="flex items-center gap-2">
         {action}
         <span
           className={cn(
-            "text-[11px] tabular-nums",
+            "text-[13px] tabular-nums",
             emphasized && "font-semibold",
           )}
         >
@@ -81,7 +81,7 @@ export function PaneDRevenueSection({
 
   return (
     <section className="border-b-[0.5px] border-border p-3">
-      <h2 className="text-[11px] font-medium">今月の売上</h2>
+      <h2 className="text-[13px] font-medium">今月の売上</h2>
       <div className="mt-2 space-y-0.5">
         <RevenueRow label="確定売上" amount={initialConfirmedRevenue} />
         <RevenueRow

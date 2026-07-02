@@ -27,9 +27,9 @@ type RecurringBreakdownModalProps = {
 };
 
 const fieldClassName =
-  "w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-[11px] outline-none focus-visible:border-violet-500 focus-visible:ring-1 focus-visible:ring-violet-500/40";
+  "w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-[13px] outline-none focus-visible:border-violet-500 focus-visible:ring-1 focus-visible:ring-violet-500/40";
 
-const labelClassName = "mb-1 block text-[10px] text-muted-foreground";
+const labelClassName = "mb-1 block text-[12px] text-muted-foreground";
 
 export function RecurringBreakdownModal({
   contracts: initialContracts,
@@ -121,7 +121,7 @@ export function RecurringBreakdownModal({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-[10px] text-violet-400 underline-offset-2 hover:underline"
+        className="text-[12px] text-violet-400 underline-offset-2 hover:underline"
       >
         内訳を見る
       </button>
@@ -148,7 +148,7 @@ export function RecurringBreakdownModal({
                 >
                   ランニング収入の内訳
                 </h2>
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-[13px] text-muted-foreground">
                   有効な契約の月額一覧
                 </p>
               </div>
@@ -159,7 +159,7 @@ export function RecurringBreakdownModal({
 
             <div className="flex-1 overflow-y-auto px-4 py-3">
               {contracts.length === 0 ? (
-                <p className="py-2 text-[11px] text-muted-foreground">
+                <p className="py-2 text-[13px] text-muted-foreground">
                   有効な契約はありません
                 </p>
               ) : (
@@ -170,13 +170,13 @@ export function RecurringBreakdownModal({
                       className="flex items-start gap-2 rounded-md border border-border px-3 py-2"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[10px] text-muted-foreground">
+                        <p className="truncate text-[12px] text-muted-foreground">
                           {contract.client.name}
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] font-medium">
+                        <p className="mt-0.5 truncate text-[13px] font-medium">
                           {contract.name}
                         </p>
-                        <p className="mt-1 text-[11px] font-medium tabular-nums">
+                        <p className="mt-1 text-[13px] font-medium tabular-nums">
                           {formatYen(contract.monthlyAmount)}/月
                         </p>
                       </div>
@@ -202,9 +202,9 @@ export function RecurringBreakdownModal({
               )}
 
               <form onSubmit={handleAdd} className="mt-4 space-y-2 border-t border-border pt-4">
-                <p className="text-[11px] font-medium">新規追加</p>
+                <p className="text-[13px] font-medium">新規追加</p>
                 {clients.length === 0 ? (
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-[12px] text-muted-foreground">
                     クライアントが登録されていません
                   </p>
                 ) : (
@@ -272,14 +272,14 @@ export function RecurringBreakdownModal({
                   </>
                 )}
                 {error && (
-                  <p className="text-[11px] text-destructive">{error}</p>
+                  <p className="text-[13px] text-destructive">{error}</p>
                 )}
               </form>
             </div>
 
             <div className="border-t border-border px-4 py-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-[13px] text-muted-foreground">
                   ランニング月額合計
                 </span>
                 <span className="text-sm font-semibold tabular-nums">
@@ -287,10 +287,10 @@ export function RecurringBreakdownModal({
                 </span>
               </div>
               <div className="mt-1 flex items-center justify-between gap-2">
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-[12px] text-muted-foreground">
                   今月合計（確定＋ランニング）
                 </span>
-                <span className="text-[11px] font-medium tabular-nums">
+                <span className="text-[13px] font-medium tabular-nums">
                   {formatYen(monthlyTotal)}
                 </span>
               </div>

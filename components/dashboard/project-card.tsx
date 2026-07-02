@@ -1,15 +1,24 @@
-import Link from "next/link";
+"use client";
 
 import { CATEGORY_LABELS } from "@/lib/constants/project";
-import { formatShortDate, isOverdue } from "@/lib/date";
-import { buildProjectHref } from "@/lib/navigation";
+import {
+  badgeBaseClassName,
+  CATEGORY_BADGE_CLASSES,
+} from "@/lib/constants/project-colors";
+import { useSelectedProject } from "@/contexts/selected-project-context";
+import {
+  formatShortDate,
+  getDueDateColorClass,
+  getRemainingDays,
+  isOverdue,
+} from "@/lib/date";
 import type { ProjectCategory } from "@/lib/generated/prisma/enums";
 import { cn } from "@/lib/utils";
 
 type ProjectCardProject = {
   id: string;
   title: string;
-  dueDate: Date;
+  dueDate: Date | string;
   archived: boolean;
   category: ProjectCategory;
   client: { name: string };
@@ -17,44 +26,54 @@ type ProjectCardProject = {
 
 type ProjectCardProps = {
   project: ProjectCardProject;
-  selected: boolean;
-  categoryFilter: string;
 };
 
-export function ProjectCard({
-  project,
-  selected,
-  categoryFilter,
-}: ProjectCardProps) {
-  const overdue = !project.archived && isOverdue(project.dueDate);
+function toDate(value: Date | string) {
+  return typeof value === "string" ? new Date(value) : value;
+}
+
+export function ProjectCard({ project }: ProjectCardProps) {
+  const { selectedProjectId, setSelectedProjectId } = useSelectedProject();
+  const dueDate = toDate(project.dueDate);
+  const selected = project.id === selectedProjectId;
+  const overdue = !project.archived && isOverdue(dueDate);
+  const remainingDays = getRemainingDays(dueDate);
 
   return (
-    <Link
-      href={buildProjectHref(project.id, categoryFilter)}
+    <button
+      type="button"
+      onClick={() => setSelectedProjectId(project.id)}
       className={cn(
-        "block rounded-md border border-border bg-card px-2.5 py-2 transition-colors hover:bg-muted/40",
+        "block w-full rounded-md border border-border bg-card px-2.5 py-2 text-left transition-colors hover:bg-muted/40",
         selected && "border-violet-500 ring-2 ring-violet-500/60",
       )}
     >
-      <p className="truncate text-[11px] font-medium leading-tight">
+      <p className="truncate text-[14px] font-medium leading-tight">
         {project.title}
       </p>
-      <p className="mt-1 truncate text-[10px] text-muted-foreground">
+      <p className="mt-1 truncate text-[12px] text-muted-foreground">
         {project.client.name}
       </p>
       <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="rounded bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground">
+        <span
+          className={cn(
+            badgeBaseClassName,
+            CATEGORY_BADGE_CLASSES[project.category],
+          )}
+        >
           {CATEGORY_LABELS[project.category]}
         </span>
         <span
           className={cn(
-            "shrink-0 text-[10px] tabular-nums",
-            overdue ? "font-medium text-destructive" : "text-muted-foreground",
+            "shrink-0 text-[12px] tabular-nums",
+            overdue
+              ? "font-medium text-red-500"
+              : getDueDateColorClass(remainingDays),
           )}
         >
-          {formatShortDate(project.dueDate)}
+          {formatShortDate(dueDate)}
         </span>
       </div>
-    </Link>
+    </button>
   );
 }

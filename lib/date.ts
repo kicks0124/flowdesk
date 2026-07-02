@@ -1,6 +1,6 @@
 const TIMEZONE = "Asia/Tokyo";
 
-function getDatePartsInTz(date: Date, timeZone = TIMEZONE) {
+export function getDatePartsInTz(date: Date, timeZone = TIMEZONE) {
   const formatted = new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",
@@ -23,6 +23,13 @@ export function getMonthRange(timeZone = TIMEZONE) {
   const { year, month } = getDatePartsInTz(new Date(), timeZone);
   const start = new Date(Date.UTC(year, month - 1, 1));
   const end = new Date(Date.UTC(year, month, 1));
+  return { start, end };
+}
+
+export function getLastMonthRange(timeZone = TIMEZONE) {
+  const { year, month } = getDatePartsInTz(new Date(), timeZone);
+  const start = new Date(Date.UTC(year, month - 2, 1));
+  const end = new Date(Date.UTC(year, month - 1, 1));
   return { start, end };
 }
 
@@ -49,12 +56,29 @@ export function getRemainingDays(dueDate: Date) {
 
 export function getRemainingDaysColorClass(remainingDays: number) {
   if (remainingDays <= 0) {
-    return "text-destructive";
+    return "text-red-500";
+  }
+  if (remainingDays <= 7) {
+    return "text-violet-500";
+  }
+  if (remainingDays <= 14) {
+    return "text-amber-500";
+  }
+  return "text-emerald-500";
+}
+
+export function getTimelineUrgencyColorClass(remainingDays: number) {
+  if (remainingDays <= 0) {
+    return "text-[#E24B4A]";
   }
   if (remainingDays <= 9) {
-    return "text-orange-400";
+    return "text-[#BA7517]";
   }
-  return "text-green-500";
+  return "text-[#1D9E75]";
+}
+
+export function getDueDateColorClass(remainingDays: number) {
+  return getRemainingDaysColorClass(remainingDays);
 }
 
 export function getDefaultDueDate() {

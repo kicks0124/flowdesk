@@ -26,8 +26,8 @@ export function PaneBHeader({
     <header className="border-b-[0.5px] border-border pt-3">
       <div className="flex items-center justify-between gap-2 px-3 pb-2">
         <div className="flex min-w-0 items-baseline gap-2">
-          <h1 className="text-xs font-semibold">案件フェーズ</h1>
-          <span className="text-[10px] text-muted-foreground">
+          <h1 className="text-sm font-semibold">案件フェーズ</h1>
+          <span className="text-[12px] text-muted-foreground">
             {projectCount}件
           </span>
         </div>
