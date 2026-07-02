@@ -1,4 +1,5 @@
-import { getMonthRange, getRemainingDays, getTodayRange } from "@/lib/date";
+import { getMonthRange, getRemainingDays } from "@/lib/date";
+import { getActionRequiredWhere } from "@/lib/queries/action-required";
 import { prisma } from "@/lib/prisma";
 
 export async function getTimelineProjects() {
@@ -50,7 +51,6 @@ export async function getSalesForecast() {
 }
 
 export async function getMonthlySummary() {
-  const { start: todayStart } = getTodayRange();
   const { start: monthStart, end: monthEnd } = getMonthRange();
 
   const [activeProjectCount, dueThisMonthCount, actionRequiredCount] =
@@ -63,11 +63,7 @@ export async function getMonthlySummary() {
         },
       }),
       prisma.project.count({
-        where: {
-          archived: false,
-          phase: { not: "COMPLETED" },
-          dueDate: { lt: todayStart },
-        },
+        where: getActionRequiredWhere(),
       }),
     ]);
 

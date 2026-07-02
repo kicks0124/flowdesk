@@ -6,6 +6,7 @@ export type SerializedProjectDetail = {
   phase: ProjectPhase;
   step: string;
   archived: boolean;
+  isAlertDismissed: boolean;
   category: ProjectCategory;
   amount: number;
   dueDate: string;
@@ -26,6 +27,7 @@ export type ProjectDetailClient = {
   phase: ProjectPhase;
   step: string;
   archived: boolean;
+  isAlertDismissed: boolean;
   category: ProjectCategory;
   amount: number;
   dueDate: Date;

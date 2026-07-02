@@ -1,35 +1,42 @@
-import { getLastMonthRange, getMonthRange, getTodayRange } from "@/lib/date";
+import {
+  getLastMonthRange,
+  getMonthRange,
+  getProjectDueWithinDaysRange,
+} from "@/lib/date";
+import { getActionRequiredWhere } from "@/lib/queries/action-required";
 import { prisma } from "@/lib/prisma";
 
 export async function getActionRequiredProjects() {
-  const { start: todayStart } = getTodayRange();
-
   return prisma.project.findMany({
-    where: {
-      archived: false,
-      phase: { not: "COMPLETED" },
-      dueDate: { lt: todayStart },
-    },
+    where: getActionRequiredWhere(),
     include: { client: true },
     orderBy: { dueDate: "asc" },
   });
 }
 
 export async function getTodaysTasks() {
-  const { start, end } = getTodayRange();
+  const { start, end } = getProjectDueWithinDaysRange(7);
 
   return prisma.task.findMany({
     where: {
       isDone: false,
-      dueDate: { gte: start, lt: end },
-      project: { archived: false },
+      project: {
+        archived: false,
+        dueDate: {
+          gte: start,
+          lt: end,
+        },
+      },
     },
     include: {
       project: {
-        include: { client: true },
+        select: {
+          title: true,
+          dueDate: true,
+        },
       },
     },
-    orderBy: [{ dueDate: "asc" }, { sortOrder: "asc" }],
+    orderBy: [{ project: { dueDate: "asc" } }, { sortOrder: "asc" }],
   });
 }
 

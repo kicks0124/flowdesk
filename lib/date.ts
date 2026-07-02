@@ -19,6 +19,13 @@ export function getTodayRange(timeZone = TIMEZONE) {
   return { start, end };
 }
 
+export function getProjectDueWithinDaysRange(days: number, timeZone = TIMEZONE) {
+  const { start } = getTodayRange(timeZone);
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + days + 1);
+  return { start, end };
+}
+
 export function getMonthRange(timeZone = TIMEZONE) {
   const { year, month } = getDatePartsInTz(new Date(), timeZone);
   const start = new Date(Date.UTC(year, month - 1, 1));

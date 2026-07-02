@@ -85,8 +85,11 @@ export async function PaneA() {
               />
               <div className="min-w-0">
                 <p className="text-[13px] leading-tight">{task.title}</p>
-                <p className="truncate text-[12px] text-muted-foreground">
-                  {task.project.client.name}
+                <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
+                  {task.project.title}
+                </p>
+                <p className="mt-0.5 text-[12px] tabular-nums text-muted-foreground">
+                  納期 {formatShortDate(task.project.dueDate)}
                 </p>
               </div>
             </li>

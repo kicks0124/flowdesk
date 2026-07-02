@@ -9,7 +9,12 @@ import {
   updateProjectInline,
 } from "@/app/actions/project-mutations";
 import { generateTasksFromMemo } from "@/app/actions/ai-tasks";
-import { updateProjectStepper, toggleTaskDone } from "@/app/actions/project-detail";
+import {
+  dismissProjectAlert,
+  restoreProjectAlert,
+  toggleTaskDone,
+  updateProjectStepper,
+} from "@/app/actions/project-detail";
 import { AiTaskSuggestions } from "@/components/dashboard/ai-task-suggestions";
 import { InlineEditableText } from "@/components/dashboard/inline-editable-text";
 import { ProjectFormModal } from "@/components/dashboard/project-form-modal";
@@ -25,7 +30,7 @@ import {
   CATEGORY_BADGE_CLASSES,
   PHASE_BADGE_CLASSES,
 } from "@/lib/constants/project-colors";
-import { formatDateForInput, formatShortDate, getRemainingDays, getTimelineUrgencyColorClass } from "@/lib/date";
+import { formatDateForInput, formatShortDate, getRemainingDays, getTimelineUrgencyColorClass, isOverdue } from "@/lib/date";
 import {
   ProjectCategory,
   ProjectPhase,
@@ -48,6 +53,7 @@ type ProjectDetail = {
   phase: ProjectPhase;
   step: string;
   archived: boolean;
+  isAlertDismissed: boolean;
   category: ProjectCategory;
   amount: number;
   dueDate: Date;
@@ -94,6 +100,9 @@ export function PaneCDetail({
 
   const currentStepperIndex = getPhaseStepperIndex(project);
   const remainingDays = getRemainingDays(project.dueDate);
+  const overdue = !project.archived && isOverdue(project.dueDate);
+  const showDismissAlertButton = overdue && !project.isAlertDismissed;
+  const showRestoreAlertButton = project.isAlertDismissed;
 
   const editInitialValues = useMemo<ProjectFormInitialValues>(
     () => ({
@@ -180,6 +189,21 @@ export function PaneCDetail({
     return { success: true };
   };
 
+  const handleAddAiTasks = (
+    tasks: Array<{
+      id: string;
+      title: string;
+      isDone: boolean;
+      dueDate: null;
+    }>,
+  ) => {
+    setProject((current) => ({
+      ...current,
+      tasks: [...current.tasks, ...tasks],
+    }));
+    router.refresh();
+  };
+
   const handleGenerateAiTasks = () => {
     setAiError(null);
 
@@ -196,19 +220,42 @@ export function PaneCDetail({
     });
   };
 
-  const handleAddAiTasks = (
-    tasks: Array<{
-      id: string;
-      title: string;
-      isDone: boolean;
-      dueDate: null;
-    }>,
-  ) => {
-    setProject((current) => ({
-      ...current,
-      tasks: [...current.tasks, ...tasks],
-    }));
-    router.refresh();
+  const handleDismissAlert = () => {
+    setError(null);
+
+    startTransition(async () => {
+      const result = await dismissProjectAlert(project.id);
+
+      if (!result.success) {
+        setError(result.error);
+        return;
+      }
+
+      setProject((current) => ({
+        ...current,
+        isAlertDismissed: result.isAlertDismissed,
+      }));
+      router.refresh();
+    });
+  };
+
+  const handleRestoreAlert = () => {
+    setError(null);
+
+    startTransition(async () => {
+      const result = await restoreProjectAlert(project.id);
+
+      if (!result.success) {
+        setError(result.error);
+        return;
+      }
+
+      setProject((current) => ({
+        ...current,
+        isAlertDismissed: result.isAlertDismissed,
+      }));
+      router.refresh();
+    });
   };
 
   const handleDelete = () => {
@@ -352,6 +399,33 @@ export function PaneCDetail({
             </p>
             <p className="mt-0.5 text-[11px] text-muted-foreground">税別</p>
           </div>
+          {(showDismissAlertButton || showRestoreAlertButton) && (
+            <div>
+              {showDismissAlertButton && (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={handleDismissAlert}
+                  className="bg-[#EF9F27] text-[12px] text-white hover:bg-[#EF9F27]/90"
+                >
+                  対応済みにする
+                </Button>
+              )}
+              {showRestoreAlertButton && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={isPending}
+                  onClick={handleRestoreAlert}
+                  className="text-[12px] text-muted-foreground"
+                >
+                  要対応に戻す
+                </Button>
+              )}
+            </div>
+          )}
         </div>
 
         <section className="flex-1 overflow-y-auto px-4 py-3">

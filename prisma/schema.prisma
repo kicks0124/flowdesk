@@ -53,6 +53,7 @@ model Project {
   dueDate   DateTime        @map("due_date") @db.Date
   memo      String?         @db.Text
   archived  Boolean         @default(false)
+  isAlertDismissed Boolean  @default(false) @map("is_alert_dismissed")
   createdAt DateTime        @default(now()) @map("created_at")
   updatedAt DateTime        @updatedAt @map("updated_at")
 

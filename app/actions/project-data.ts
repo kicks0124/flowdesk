@@ -19,6 +19,7 @@ export async function fetchProjectDetail(
     phase: project.phase,
     step: project.step,
     archived: project.archived,
+    isAlertDismissed: project.isAlertDismissed,
     category: project.category,
     amount: project.amount,
     dueDate: project.dueDate.toISOString(),
